@@ -1,61 +1,49 @@
-// Tiny static server for game/ (Node 22, standard library only).
-// `node serve.ts` serves the game at http://localhost:8080 for local play;
-// --port <n> picks another port. Paths outside game/ are refused.
-import { createReadStream, statSync } from 'node:fs';
+// A tiny static file server for playing Twin Pictures locally.
+//   node serve.ts            -> http://localhost:8080
+//   node serve.ts --port 9000
+// Only files under game/ are served; anything escaping it is refused.
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(fileURLToPath(new URL('./game', import.meta.url)));
-const args = process.argv.slice(2);
-const portAt = args.indexOf('--port');
-const asked = portAt === -1 ? 8080 : Number(args[portAt + 1]);
-const port = Number.isInteger(asked) && asked > 0 && asked < 65536 ? asked : 8080;
+const gameDir = resolve(fileURLToPath(new URL('./game', import.meta.url)));
+const flagAt = process.argv.indexOf('--port');
+const wanted = flagAt >= 0 ? Number(process.argv[flagAt + 1]) : 8080;
+const port = Number.isInteger(wanted) && wanted > 0 && wanted < 65536 ? wanted : 8080;
 
-const MIME: Record<string, string> = {
+const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
   '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8',
 };
 
-createServer((request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-  let pathname: string;
+createServer((req, res) => {
+  let path = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
+  if (path.endsWith('/')) path += 'index.html';
+  const file = resolve(join(gameDir, normalize(path)));
+  if (file !== gameDir && !file.startsWith(gameDir + sep)) {
+    res.writeHead(403).end('forbidden');
+    return;
+  }
+  let body;
   try {
-    pathname = decodeURIComponent(url.pathname);
+    if (!statSync(file).isFile()) throw new Error('not a file');
+    body = readFileSync(file);
   } catch {
-    response.writeHead(400).end('bad request');
+    res.writeHead(404).end('not found');
     return;
   }
-  if (pathname.endsWith('/')) pathname += 'index.html';
-  const file = resolve(join(root, normalize(pathname)));
-  if (file !== root && !file.startsWith(root + sep)) {
-    response.writeHead(403).end('forbidden');
-    return;
-  }
-  let size: number;
-  try {
-    const stats = statSync(file);
-    if (!stats.isFile()) throw new Error('not a file');
-    size = stats.size;
-  } catch {
-    response.writeHead(404).end('not found');
-    return;
-  }
-  response.writeHead(200, {
-    'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
-    'content-length': size,
+  res.writeHead(200, {
+    'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
+    'content-length': body.length,
     'cache-control': 'no-store',
   });
-  createReadStream(file).pipe(response);
+  res.end(body);
 }).listen(port, '127.0.0.1', () => {
-  console.log('Twin Pictures is on http://localhost:' + port);
+  console.log(`Twin Pictures is playable at http://localhost:${port}`);
 });

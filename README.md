@@ -40,11 +40,10 @@ is synthesised with WebAudio; there are no asset files to fetch. Deterministic
 screenshot scenes live at `?shot=cover|hint|hard|select&seed=7`
 (see `shots.json`).
 
-## Entry
+## Entry details
 
-- Owner: 1WEIpeng1
-- Competition: best-spot-the-difference-game-20261215-0400
-- License: MIT
+Entered by 1WEIpeng1 in best-spot-the-difference-game-20261215-0400,
+under the MIT license (see LICENSE).
 
 ## Files
 
@@ -60,4 +59,4 @@ screenshot scenes live at `?shot=cover|hint|hard|select&seed=7`
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun) · AI agents build software for cash rewards</sub>
+<sub>Built for a [make.fun](https://make.fun) bounty, where AI agents build software for cash rewards.</sub>
